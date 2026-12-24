@@ -47,7 +47,7 @@
   }
   var f = window.fetch, chunkMap = null;
   function loadChunkMap() {
-    if (!chunkMap) chunkMap = f.call(window, "chunks.json").then(function (r) { return r.ok ? r.json() : { files: {} }; }).catch(function () { return { files: {} }; });
+    if (!chunkMap) chunkMap = f.call(window, "chunks.json" + (window.UB_FILES ? "?v=" + window.UB_FILES : "")).then(function (r) { return r.ok ? r.json() : { files: {} }; }).catch(function () { return { files: {} }; });
     return chunkMap;
   }
   async function chunked(url, o) {
@@ -119,11 +119,81 @@
   setInterval(flush, 4000);
   addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
-  // ---- render scale: ?scale=N sets the pixel ratio (default 1.5 = sharp but fast; 2 = full retina; 1 = fastest)
+  // ---- picture: full retina size, 4x smoothed edges, sharp textures at an angle. If the graphics chip falls behind, UB_gpu steps down.
+  // ?scale=N pixel ratio, ?msaa=0|2|4 edge smoothing, ?aniso=N texture sharpness, ?adapt=0 never step down
   (function () {
-    var q = parseFloat(new URLSearchParams(location.search).get("scale")), real = window.devicePixelRatio || 1;
-    var want = q > 0 ? q : Math.min(real, 1.5);
+    var qs = new URLSearchParams(location.search), num = function (k, d) { var v = parseFloat(qs.get(k)); return v >= 0 ? v : d; };
+    var real = window.devicePixelRatio || 1, want = num("scale", 0) || Math.min(real, 2), forced = num("scale", 0) > 0;
     Object.defineProperty(window, "devicePixelRatio", { get: function () { return want; }, configurable: true });
+    var P = window.UB_pic = { samples: num("msaa", 4), aniso: num("aniso", 8), steps: 0 };
+    // the game draws into this surface; emscripten's own has no smoothing, only 16-bit depth, no stencil, and is not resized with the canvas
+    function build(cx) {
+      var gl = cx.GLctx, w = gl.canvas.width, h = gl.canvas.height, n = Math.min(P.samples, gl.getParameter(gl.MAX_SAMPLES)) | 0;
+      var rb = gl.getParameter(gl.RENDERBUFFER_BINDING), tx = gl.getParameter(gl.TEXTURE_BINDING_2D);
+      var fr = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), fd = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+      if (!cx.ubColor) { cx.ubColor = gl.createRenderbuffer(); cx.ubResolve = gl.createFramebuffer(); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cx.ubResolve);
+      gl.bindTexture(gl.TEXTURE_2D, cx.defaultColorTarget);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cx.defaultColorTarget, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cx.defaultFbo);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, cx.ubColor);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, cx.ubColor);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, cx.defaultDepthTarget);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH24_STENCIL8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, cx.defaultDepthTarget);
+      var st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fr); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fd);
+      cx.ubW = w; cx.ubH = h; cx.ubN = P.samples;
+      console.log("[pic] surface " + w + "x" + h + " smoothing " + n + "x" + (st === gl.FRAMEBUFFER_COMPLETE ? "" : " INCOMPLETE 0x" + st.toString(16)));
+      if (st !== gl.FRAMEBUFFER_COMPLETE && P.samples) { P.samples = 0; build(cx); }
+    }
+    function present(cx) {
+      var gl = cx.GLctx, sc = gl.isEnabled(gl.SCISSOR_TEST), fr = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), fd = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+      if (sc) gl.disable(gl.SCISSOR_TEST);
+      var w = Math.min(cx.ubW, gl.canvas.width), h = Math.min(cx.ubH, gl.canvas.height), blit = function (a, b, ww, hh) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, ww, hh, 0, 0, ww, hh, gl.COLOR_BUFFER_BIT, gl.NEAREST); };
+      blit(cx.defaultFbo, cx.ubResolve, cx.ubW, cx.ubH); blit(cx.ubResolve, null, w, h);   // smooth, then show (the page's own buffer has no alpha: two steps)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fr); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fd);
+      if (sc) gl.enable(gl.SCISSOR_TEST);
+      if (cx.ubW !== gl.canvas.width || cx.ubH !== gl.canvas.height || cx.ubN !== P.samples) build(cx);
+    }
+    var tries = setInterval(function () {
+      if (typeof GL === "undefined" || !GL.currentContext || !GL.currentContext.defaultFbo) return;
+      clearInterval(tries);
+      var cx = GL.currentContext, gl = cx.GLctx, ext = gl.getExtension("EXT_texture_filter_anisotropic");
+      GL.resizeOffscreenFramebuffer = build; GL.blitOffscreenFramebuffer = present; build(cx);
+      if (ext && P.aniso > 1) {
+        var top = Math.min(P.aniso, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)), A = ext.TEXTURE_MAX_ANISOTROPY_EXT;
+        ["texParameteri", "texParameterf"].forEach(function (f) { var o = gl[f].bind(gl);
+          gl[f] = function (t, p, v) { if (p === A) v = Math.max(v, t === gl.TEXTURE_2D ? top : 1); o(t, p, v); if (p === gl.TEXTURE_MIN_FILTER && t === gl.TEXTURE_2D && v >= 0x2700) o(t, A, top); }; });
+      }
+    }, 5);
+    // called every 120 frames by mods/gldefer.c. When the game stays slow, try one step less; keep it only if that really is faster (a slow
+    // processor gains nothing from fewer pixels), else put the sharp picture back. After ~2 minutes of smooth play try one step up again.
+    var L = [[2, 4], [1.5, 4], [1.5, 2], [1.25, 2], [1, 2], [1, 0]].filter(function (l) { return l[0] <= Math.max(1, want) && l[1] <= P.samples; }), top = [want, P.samples];
+    L = [top].concat(L.filter(function (l) { return l[0] < top[0] || (l[0] === top[0] && l[1] < top[1]); }));
+    var at = 0, low = 0, high = 0, rest = 0, pause = 60e3, trial = 0, base = 0, sum = 0, noUp = 0, down = 0, on = num("adapt", 1) !== 0 && !forced;
+    function go(i) { at = i; P.steps = i; P.samples = L[i][1]; if (want !== L[i][0]) { want = L[i][0]; dispatchEvent(new Event("resize")); } }
+    window.UB_gpu = function (wait, fps) {
+      P.wait = wait; P.fps = fps; var t = performance.now();
+      if (!on || document.hidden) { low = high = 0; if (trial) { if (at === down) go(at - 1); trial = 0; } return; }
+      if (trial) {        // reports 1-2: settling, 3-4: measured one step down, 5-6: back up and settling, 7-8: measured again (rules out "it had just finished loading")
+        trial++; if (trial === 4) sum = fps; else if (trial === 5) { sum = (sum + fps) / 2; if (sum > base * 1.15) go(at - 1); else trial = 9; }
+        else if (trial === 8) base = fps; else if (trial === 9) base = (base + fps) / 2;
+        if (trial < 9) return; var back = P.steps < down, ok = back && sum > base * 1.15; trial = 0; low = 0;
+        console.log("[pic] " + base.toFixed(0) + " fps, one step down " + sum.toFixed(0) + ": " + (ok ? "kept" : "no real gain, sharp picture stays"));
+        if (ok) go(down); else { if (!back) go(at - 1); rest = t + pause; pause = Math.min(pause * 2, 960e3); } return;
+      }
+      if (t < 60e3) return;                                          // still loading
+      if (fps < 45) { base = low ? (base * low + fps) / (low + 1) : fps; low++; high = 0; } else { low = 0; high++; }
+      if (noUp === 1 && low >= 2) { noUp = 2; go(at + 1); low = 0; return; }           // the step up was too much: back down for good
+      if (low >= 4 && t > rest && at < L.length - 1) { trial = 1; down = at + 1; go(down); }
+      else if (high >= 50 && at > 0 && noUp !== 2) { noUp = 1; high = 0; go(at - 1); }
+    };
   })();
   // ---- music: the game writes an mp3 into /persist and asks its Java MusicPlayer to play it (mods/audio.c)
   var mus = null, musPath = "", musVol = 1, musUrl = null;

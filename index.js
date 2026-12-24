@@ -48,7 +48,7 @@ if (ENVIRONMENT_IS_NODE) {
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /Volumes/LiarsBarPort/tmp/tmpt_z2cyux.js
+// include: /Volumes/LiarsBarPort/tmp/tmpzqqret8e.js
 if (!Module["expectedDataFileDownloads"]) Module["expectedDataFileDownloads"] = 0;
 
 Module["expectedDataFileDownloads"]++;
@@ -299,11 +299,11 @@ Module["expectedDataFileDownloads"]++;
   });
 }))();
 
-// end include: /Volumes/LiarsBarPort/tmp/tmpt_z2cyux.js
+// end include: /Volumes/LiarsBarPort/tmp/tmpzqqret8e.js
 // include: /obj/build_info.js
 Error.stackTraceLimit = 400;
 
-if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-24 13:08:58");
+if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-24 15:46:28");
 
 if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] Unity data: UnityFS v8 5.x.x/2022.3.62f2, 3010359 bytes (header says 3010359), block info LZ4HC 496->916, flags 0x243");
 
@@ -1002,11 +1002,12 @@ var cleanupThread = pthread_ptr => {
 };
 
 var spawnThread = threadParams => {
-  var worker = PThread.getNewWorker();
-  if (!worker) {
-    // No available workers in the PThread pool.
-    return 6;
-  }
+  PThread.ubWaiting.push(threadParams);
+  PThread.ubPump();
+  return 0;
+};
+
+var ubRunThread = (worker, threadParams) => {
   // Add to pthreads map
   PThread.pthreads[threadParams.pthread_ptr] = worker;
   worker.pthread_ptr = threadParams.pthread_ptr;
@@ -1154,7 +1155,9 @@ var PThread = {
           // Node.js from exiting the app.
           worker.unref();
         }
+        worker.ubLoaded = true;
         onFinishedLoading(worker);
+        PThread.ubPump();
         break;
 
        case CMD_UNCAUGHT_EXN:
@@ -1208,7 +1211,10 @@ var PThread = {
     if (ENVIRONMENT_IS_PTHREAD) {
       return;
     }
-    let pthreadPoolReady = Promise.all(PThread.unusedWorkers.map(PThread.loadWasmModuleToWorker));
+    const first = PThread.unusedWorkers.map(w => { w.ubSince = performance.now(); return PThread.loadWasmModuleToWorker(w); });
+    // all of them, or any of them after 10 s: a lost one must not stop the game from starting
+    let pthreadPoolReady = Promise.race([ Promise.all(first), Promise.all([ Promise.any(first), new Promise(r => setTimeout(r, 1e4)) ]) ]);
+    setInterval(PThread.ubPump, 2000);
     return pthreadPoolReady;
   },
   allocateUnusedWorker() {
@@ -1224,6 +1230,24 @@ var PThread = {
     });
     PThread.unusedWorkers.push(worker);
     return worker;
+  },
+  ubWaiting: [],
+  ubPump() {
+    const P = PThread, SPARE = 8, now = performance.now();
+    while (P.ubWaiting.length) {
+      const i = P.unusedWorkers.findLastIndex(w => w.ubLoaded);
+      if (i < 0) break;
+      ubRunThread(P.unusedWorkers.splice(i, 1)[0], P.ubWaiting.shift());
+    }
+    if (!wasmModule) return;
+    for (const w of P.unusedWorkers) if (!w.ubLoaded && !w.ubLate && now - w.ubSince > 1e4) { w.ubLate = true; console.warn("[pool] a worker did not start; making another"); }
+    let n = SPARE + P.ubWaiting.length - P.unusedWorkers.filter(w => !w.ubLate).length;
+    while (n-- > 0 && P.unusedWorkers.length < 48) {
+      P.allocateUnusedWorker();
+      const w = P.unusedWorkers[P.unusedWorkers.length - 1];
+      w.ubSince = now;
+      P.loadWasmModuleToWorker(w);
+    }
   },
   getNewWorker() {
     if (PThread.unusedWorkers.length == 0) {
@@ -9256,7 +9280,13 @@ Module["FS_createLazyFile"] = FS_createLazyFile;
 var proxiedFunctionTable = [ exitOnMainThread, _proc_exit, pthreadCreateProxied, ___syscall_chdir, ___syscall_dup, ___syscall_dup3, ___syscall_faccessat, ___syscall_fcntl64, ___syscall_fstat64, ___syscall_ftruncate64, ___syscall_getcwd, ___syscall_getdents64, ___syscall_ioctl, ___syscall_lstat64, ___syscall_mkdirat, ___syscall_newfstatat, ___syscall_openat, ___syscall_poll, ___syscall_poll_nonblocking, ___syscall_readlinkat, ___syscall_renameat, ___syscall_rmdir, ___syscall_stat64, ___syscall_unlinkat, __emscripten_webgl_create_context_proxied, _ar_net_cancel, _ar_net_result, _ar_net_start, getCanvasSizeMainThread, _environ_get, _environ_sizes_get, _fd_close, _fd_fdstat_get, _fd_pread, _fd_pwrite, _fd_read, _fd_seek, _fd_write ];
 
 var ASM_CONSTS = {
-  109734056: () => {
+  109736360: () => typeof location === "undefined" ? 0 : parseInt(new URLSearchParams(location.search).get("watch")) || 0,
+  109736475: () => {
+    console.warn("[slow] " + (new Error).stack.split("\n").map(function(l) {
+      return (l.match(/lf_[0-9a-f]+/) || [ "" ])[0];
+    }).filter(Boolean).slice(0, 24).join(" "));
+  },
+  109736642: () => {
     FS.mkdir("/persist");
     FS.mount(IDBFS, {}, "/persist");
     FS.syncfs(true, function(err) {
@@ -9264,7 +9294,11 @@ var ASM_CONSTS = {
       ccall("arecomp_start", "void", [], []);
     });
   },
-  109734221: ($0, $1) => {
+  109736807: () => typeof location !== "undefined" && location.search.indexOf("gl=sync") >= 0 ? 1 : 0,
+  109736902: ($0, $1, $2) => {
+    if (window.UB_gpu) UB_gpu($0, $1, $2);
+  },
+  109736945: ($0, $1) => {
     var o = Module.ubKeys, s = UTF8ToString($0), b = $1 >> 2;
     if (o && o.end) {
       o.e.value = s;
@@ -9275,15 +9309,15 @@ var ASM_CONSTS = {
       Atomics.store((growMemViews(), HEAP32), b, n);
     }
   },
-  109734434: () => {
+  109737158: () => {
     var o = Module.ubKeys;
     if (o && o.end) o.end(1);
   },
-  109734489: $0 => {
+  109737213: $0 => {
     var o = Module.ubKeys;
     if (o && o.end && $0 > 0) o.e.maxLength = $0;
   },
-  109734564: ($0, $1, $2, $3, $4) => {
+  109737288: ($0, $1, $2, $3, $4) => {
     var k = $0, H = (growMemViews(), HEAP32), b = k >> 2, d = document, o = Module.ubKeys;
     if (o && o.end) o.end(-1);
     var e = d.createElement($3 ? "textarea" : "input");
@@ -9347,7 +9381,7 @@ var ASM_CONSTS = {
     } catch (x) {}
     sync();
   },
-  109736183: $0 => {
+  109738907: $0 => {
     var b = $0 >> 2;
     var H = (growMemViews(), HEAP32);
     var cv = Module.canvas || document.querySelector("canvas");
@@ -9463,7 +9497,7 @@ var ASM_CONSTS = {
       setTimeout(hint, w ? 400 : 0);
     };
   },
-  109739046: $0 => {
+  109741770: $0 => {
     if (Module.lbWant) Module.lbWant($0);
   }
 };
