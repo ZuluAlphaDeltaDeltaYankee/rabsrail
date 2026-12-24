@@ -48,7 +48,7 @@ if (ENVIRONMENT_IS_NODE) {
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /Volumes/LiarsBarPort/tmp/tmpkqv1nq0b.js
+// include: /Volumes/LiarsBarPort/tmp/tmpt_z2cyux.js
 if (!Module["expectedDataFileDownloads"]) Module["expectedDataFileDownloads"] = 0;
 
 Module["expectedDataFileDownloads"]++;
@@ -299,11 +299,11 @@ Module["expectedDataFileDownloads"]++;
   });
 }))();
 
-// end include: /Volumes/LiarsBarPort/tmp/tmpkqv1nq0b.js
+// end include: /Volumes/LiarsBarPort/tmp/tmpt_z2cyux.js
 // include: /obj/build_info.js
 Error.stackTraceLimit = 400;
 
-if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-24 10:52:50");
+if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] AndroidRecomp 0.6.1, threads ON, -O2, built 2026-12-24 13:08:58");
 
 if (typeof WorkerGlobalScope === "undefined" && typeof Module !== "undefined" && Module.printErr) Module.printErr("[build] Unity data: UnityFS v8 5.x.x/2022.3.62f2, 3010359 bytes (header says 3010359), block info LZ4HC 496->916, flags 0x243");
 
@@ -6056,18 +6056,6 @@ var readEmAsmArgs = (sigPtr, buf) => {
   return readEmAsmArgsArray;
 };
 
-var runEmAsmFunction = (code, sigPtr, argbuf) => {
-  var args = readEmAsmArgs(sigPtr, argbuf);
-  return ASM_CONSTS[code](...args);
-};
-
-function _emscripten_asm_const_int(code, sigPtr, argbuf) {
-  code = bigintToI53Checked(code);
-  sigPtr = bigintToI53Checked(sigPtr);
-  argbuf = bigintToI53Checked(argbuf);
-  return runEmAsmFunction(code, sigPtr, argbuf);
-}
-
 var runMainThreadEmAsm = (emAsmAddr, sigPtr, argbuf, sync) => {
   var args = readEmAsmArgs(sigPtr, argbuf);
   if (ENVIRONMENT_IS_PTHREAD) {
@@ -6084,6 +6072,25 @@ var runMainThreadEmAsm = (emAsmAddr, sigPtr, argbuf, sync) => {
   }
   return ASM_CONSTS[emAsmAddr](...args);
 };
+
+function _emscripten_asm_const_async_on_main_thread(emAsmAddr, sigPtr, argbuf) {
+  emAsmAddr = bigintToI53Checked(emAsmAddr);
+  sigPtr = bigintToI53Checked(sigPtr);
+  argbuf = bigintToI53Checked(argbuf);
+  return runMainThreadEmAsm(emAsmAddr, sigPtr, argbuf, 0);
+}
+
+var runEmAsmFunction = (code, sigPtr, argbuf) => {
+  var args = readEmAsmArgs(sigPtr, argbuf);
+  return ASM_CONSTS[code](...args);
+};
+
+function _emscripten_asm_const_int(code, sigPtr, argbuf) {
+  code = bigintToI53Checked(code);
+  sigPtr = bigintToI53Checked(sigPtr);
+  argbuf = bigintToI53Checked(argbuf);
+  return runEmAsmFunction(code, sigPtr, argbuf);
+}
 
 function _emscripten_asm_const_int_sync_on_main_thread(emAsmAddr, sigPtr, argbuf) {
   emAsmAddr = bigintToI53Checked(emAsmAddr);
@@ -9249,7 +9256,7 @@ Module["FS_createLazyFile"] = FS_createLazyFile;
 var proxiedFunctionTable = [ exitOnMainThread, _proc_exit, pthreadCreateProxied, ___syscall_chdir, ___syscall_dup, ___syscall_dup3, ___syscall_faccessat, ___syscall_fcntl64, ___syscall_fstat64, ___syscall_ftruncate64, ___syscall_getcwd, ___syscall_getdents64, ___syscall_ioctl, ___syscall_lstat64, ___syscall_mkdirat, ___syscall_newfstatat, ___syscall_openat, ___syscall_poll, ___syscall_poll_nonblocking, ___syscall_readlinkat, ___syscall_renameat, ___syscall_rmdir, ___syscall_stat64, ___syscall_unlinkat, __emscripten_webgl_create_context_proxied, _ar_net_cancel, _ar_net_result, _ar_net_start, getCanvasSizeMainThread, _environ_get, _environ_sizes_get, _fd_close, _fd_fdstat_get, _fd_pread, _fd_pwrite, _fd_read, _fd_seek, _fd_write ];
 
 var ASM_CONSTS = {
-  109711480: () => {
+  109734056: () => {
     FS.mkdir("/persist");
     FS.mount(IDBFS, {}, "/persist");
     FS.syncfs(true, function(err) {
@@ -9257,7 +9264,7 @@ var ASM_CONSTS = {
       ccall("arecomp_start", "void", [], []);
     });
   },
-  109711645: ($0, $1) => {
+  109734221: ($0, $1) => {
     var o = Module.ubKeys, s = UTF8ToString($0), b = $1 >> 2;
     if (o && o.end) {
       o.e.value = s;
@@ -9268,15 +9275,15 @@ var ASM_CONSTS = {
       Atomics.store((growMemViews(), HEAP32), b, n);
     }
   },
-  109711858: () => {
+  109734434: () => {
     var o = Module.ubKeys;
     if (o && o.end) o.end(1);
   },
-  109711913: $0 => {
+  109734489: $0 => {
     var o = Module.ubKeys;
     if (o && o.end && $0 > 0) o.e.maxLength = $0;
   },
-  109711988: ($0, $1, $2, $3, $4) => {
+  109734564: ($0, $1, $2, $3, $4) => {
     var k = $0, H = (growMemViews(), HEAP32), b = k >> 2, d = document, o = Module.ubKeys;
     if (o && o.end) o.end(-1);
     var e = d.createElement($3 ? "textarea" : "input");
@@ -9339,6 +9346,125 @@ var ASM_CONSTS = {
       e.setSelectionRange(e.value.length, e.value.length);
     } catch (x) {}
     sync();
+  },
+  109736183: $0 => {
+    var b = $0 >> 2;
+    var H = (growMemViews(), HEAP32);
+    var cv = Module.canvas || document.querySelector("canvas");
+    var mine = 0;
+    var fx = 0;
+    var fy = 0;
+    var since = 0;
+    var K = ({
+      13: 13,
+      27: 27,
+      32: 32,
+      9: 9,
+      8: 8,
+      16: 304,
+      17: 306,
+      37: 276,
+      38: 273,
+      39: 275,
+      40: 274
+    });
+    function code(e) {
+      var k = e.keyCode;
+      return k >= 65 && k <= 90 ? k + 32 : k >= 48 && k <= 57 ? k : k >= 97 && k <= 105 ? k - 48 : K[k] || 0;
+    }
+    function press(k) {
+      if (!H[b + k]) {
+        H[b + k] = 1;
+        Atomics.add(H, b + 400 + k, 1);
+      }
+    }
+    function release(k) {
+      if (H[b + k]) {
+        H[b + k] = 0;
+        Atomics.add(H, b + 800 + k, 1);
+      }
+    }
+    addEventListener("keydown", function(e) {
+      var k = code(e);
+      if (!k || e.repeat || e.ctrlKey || e.metaKey) return;
+      var o = Module.ubKeys;
+      if (o && o.end && k != 13 && k != 27) return;
+      press(k);
+      if (H[b + 1203] && !(o && o.end)) e.preventDefault();
+    }, true);
+    addEventListener("keyup", function(e) {
+      var k = code(e);
+      if (k) release(k);
+    }, true);
+    addEventListener("blur", function() {
+      for (var k = 0; k < 400; k++) release(k);
+    });
+    function hint() {
+      var h = Module.lbHint;
+      if (!h) {
+        h = Module.lbHint = document.createElement("div");
+        h.textContent = "Click to play";
+        h.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 26px;background:rgba(0,0,0,.72);color:#f3e9c9;font:600 20px sans-serif;border-radius:6px;pointer-events:none;z-index:50";
+        document.body.appendChild(h);
+      }
+      h.style.display = H[b + 1203] && !H[b + 1202] ? "block" : "none";
+    }
+    function lock() {
+      try {
+        var p = cv.requestPointerLock();
+        if (p && p.catch) p.catch(function() {});
+      } catch (x) {}
+    }
+    document.addEventListener("pointerlockchange", function() {
+      var on = document.pointerLockElement === cv ? 1 : 0;
+      H[b + 1202] = on;
+      since = performance.now();
+      if (!on && H[b + 1203] && !mine) {
+        Atomics.add(H, b + 427, 1);
+        Atomics.add(H, b + 827, 1);
+      }
+      mine = 0;
+      hint();
+    });
+    addEventListener("mousemove", function(e) {
+      var q = cv.getBoundingClientRect();
+      H[b + 1205] = (e.clientX - q.left) * 1e4 / q.width;
+      H[b + 1206] = (e.clientY - q.top) * 1e4 / q.height;
+      if (H[b + 1202] && performance.now() - since > 120 && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) {
+        fx += e.movementX;
+        fy += e.movementY;
+        H[b + 1200] = fx | 0;
+        H[b + 1201] = fy | 0;
+      }
+    }, true);
+    addEventListener("mousedown", function(e) {
+      if (H[b + 1203] && e.button === 0) {
+        if (H[b + 1202]) Atomics.add(H, b + 1204, 1); else lock();
+      }
+    }, true);
+    [ "pointerdown", "pointermove", "pointerup", "pointercancel" ].forEach(function(n) {
+      addEventListener(n, function(e) {
+        if (H[b + 1203]) {
+          e.stopImmediatePropagation();
+          if (n === "pointerdown") cv.focus();
+        }
+      }, true);
+    });
+    addEventListener("contextmenu", function(e) {
+      e.preventDefault();
+    }, true);
+    Module.lbWant = function(w) {
+      if (w) {
+        if (!H[b + 1202]) lock();
+      } else if (H[b + 1202]) {
+        mine = 1;
+        document.exitPointerLock();
+      }
+      setTimeout(hint, w ? 400 : 0);
+    };
+  },
+  109739046: $0 => {
+    if (Module.lbWant) Module.lbWant($0);
   }
 };
 
@@ -9396,7 +9522,7 @@ function ub_fmod_main(ptr, bytes, rate, ch) {
 }
 
 // Imports from the Wasm binary.
-var _arecomp_dump_recent, _arecomp_frame_count, _arecomp_input_pointer, _arecomp_input_key, _arecomp_resize, _arecomp_start, _main, _free, _pthread_self, _malloc, _unibridge_frames, _unibridge_pointer, _unibridge_key, __emscripten_tls_init, __emscripten_thread_init, ___set_thread_state, __emscripten_thread_crashed, __emscripten_run_js_on_main_thread_done, __emscripten_run_js_on_main_thread, __emscripten_thread_free_data, __emscripten_thread_exit, __emscripten_check_mailbox, _emscripten_stack_set_limits, __emscripten_stack_restore, __emscripten_stack_alloc, _emscripten_stack_get_current, __indirect_function_table, wasmTable;
+var _arecomp_dump_recent, _arecomp_frame_count, _arecomp_input_pointer, _arecomp_input_key, _arecomp_resize, _arecomp_start, _main, _free, _pthread_self, _malloc, _unibridge_frames, _lb_cmdbuf, _lb_dump, _unibridge_pointer, _unibridge_key, __emscripten_tls_init, __emscripten_thread_init, ___set_thread_state, __emscripten_thread_crashed, __emscripten_run_js_on_main_thread_done, __emscripten_run_js_on_main_thread, __emscripten_thread_free_data, __emscripten_thread_exit, __emscripten_check_mailbox, _emscripten_stack_set_limits, __emscripten_stack_restore, __emscripten_stack_alloc, _emscripten_stack_get_current, __indirect_function_table, wasmTable;
 
 function assignWasmExports(wasmExports) {
   _arecomp_dump_recent = Module["_arecomp_dump_recent"] = wasmExports["arecomp_dump_recent"];
@@ -9410,6 +9536,8 @@ function assignWasmExports(wasmExports) {
   _pthread_self = wasmExports["pthread_self"];
   _malloc = wasmExports["malloc"];
   _unibridge_frames = Module["_unibridge_frames"] = wasmExports["unibridge_frames"];
+  _lb_cmdbuf = Module["_lb_cmdbuf"] = wasmExports["lb_cmdbuf"];
+  _lb_dump = Module["_lb_dump"] = wasmExports["lb_dump"];
   _unibridge_pointer = Module["_unibridge_pointer"] = wasmExports["unibridge_pointer"];
   _unibridge_key = Module["_unibridge_key"] = wasmExports["unibridge_key"];
   __emscripten_tls_init = wasmExports["_emscripten_tls_init"];
@@ -9474,6 +9602,7 @@ function assignWasmImports() {
     /** @export */ ar_net_result: _ar_net_result,
     /** @export */ ar_net_start: _ar_net_start,
     /** @export */ clock_time_get: _clock_time_get,
+    /** @export */ emscripten_asm_const_async_on_main_thread: _emscripten_asm_const_async_on_main_thread,
     /** @export */ emscripten_asm_const_int: _emscripten_asm_const_int,
     /** @export */ emscripten_asm_const_int_sync_on_main_thread: _emscripten_asm_const_int_sync_on_main_thread,
     /** @export */ emscripten_check_blocking_allowed: _emscripten_check_blocking_allowed,
