@@ -1,0 +1,52 @@
+{
+ "files": {
+  "index.data": {
+   "parts": [
+    "index.data.000",
+    "index.data.001",
+    "index.data.002",
+    "index.data.003",
+    "index.data.004",
+    "index.data.005",
+    "index.data.006",
+    "index.data.007",
+    "index.data.008",
+    "index.data.009",
+    "index.data.010",
+    "index.data.011",
+    "index.data.012",
+    "index.data.013",
+    "index.data.014",
+    "index.data.015",
+    "index.data.016",
+    "index.data.017",
+    "index.data.018",
+    "index.data.019",
+    "index.data.020"
+   ],
+   "size": 418293471,
+   "type": "application/octet-stream"
+  },
+  "index.wasm": {
+   "parts": [
+    "index.wasm.000",
+    "index.wasm.001",
+    "index.wasm.002",
+    "index.wasm.003",
+    "index.wasm.004",
+    "index.wasm.005",
+    "index.wasm.006",
+    "index.wasm.007",
+    "index.wasm.008",
+    "index.wasm.009",
+    "index.wasm.010",
+    "index.wasm.011",
+    "index.wasm.012",
+    "index.wasm.013",
+    "index.wasm.014"
+   ],
+   "size": 284133010,
+   "type": "application/wasm"
+  }
+ }
+}
